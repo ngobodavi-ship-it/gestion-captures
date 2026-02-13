@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord - Expérience Client | EPC</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0A2540;
+            --secondary: #1A73E8;
+            --accent: #00D9B8;
+            --danger: #FF4444;
+            --warning: #FFB020;
+            --success: #00C853;
+            --bg-dark: #0F172A;
+            --bg-card: #1E293B;
+            --bg-light: #F8FAFC;
+            --text-dark: #0F172A;
+            --text-light: #94A3B8;
+            --border: #334155;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            color: #E2E8F0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .dashboard-header {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .header-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00D9B8, #1A73E8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+        
+        .header-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            font-weight: 400;
+        }
+        
+        .header-meta {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+        
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+        
+        .meta-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--accent);
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 2rem auto;
+            padding: 0 2rem 2rem;
+        }
+        
+        .controls-panel {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .control-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        select, input {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: #E2E8F0;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-family: 'IBM Plex Sans', sans-serif;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        
+        select:hover, input:hover {
+            border-color: var(--secondary);
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 217, 184, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--secondary), var(--accent));
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 115, 232, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border-color: var(--accent);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #00D9B8, #1A73E8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .stat-change {
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .stat-change.positive { color: var(--success); }
+        .stat-change.negative { color: var(--danger); }
+        .stat-change.neutral { color: var(--text-light); }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #E2E8F0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chart-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            background: rgba(26, 115, 232, 0.2);
+            color: var(--accent);
+            font-weight: 500;
+        }
+        
+        canvas {
+            max-height: 350px;
+        }
+        
+        .data-table {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        
+        thead {
+            background: var(--bg-dark);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.75rem;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: #CBD5E1;
+        }
+        
+        tbody tr {
+            transition: all 0.2s;
+        }
+        
+        tbody tr:hover {
+            background: rgba(26, 115, 232, 0.05);
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .status-badge.success {
+            background: rgba(0, 200, 83, 0.2);
+            color: var(--success);
+        }
+        
+        .status-badge.warning {
+            background: rgba(255, 176, 32, 0.2);
+            color: var(--warning);
+        }
+        
+        .status-badge.danger {
+            background: rgba(255, 68, 68, 0.2);
+            color: var(--danger);
+        }
+        
+        .status-badge.neutral {
+            background: rgba(148, 163, 184, 0.2);
+            color: var(--text-light);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .chart-card, .stat-card, .data-table {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="dashboard-header">
+        <div class="header-content">
+            <div class="header-title">
+                <h1>Tableau de Bord Expérience Client</h1>
+                <div class="header-subtitle" id="headerSubtitle">EPC - Toutes les Filiales - Pilotage des Indicateurs de Performance</div>
+            </div>
+            <div class="header-meta">
+                <div class="meta-item">
+                    <div class="meta-label">Pilote</div>
+                    <div class="meta-value">DECP</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Dernière MAJ</div>
+                    <div class="meta-value" id="lastUpdateDate">-</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="controls-panel">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label class="control-label">Filiale</label>
+                    <select id="filialeSelect">
+                        <option value="all">Toutes les filiales</option>
+                        <option value="Congo">Congo</option>
+                        <option value="Bénin">Bénin</option>
+                        <option value="Cameroun">Cameroun</option>
+                        <option value="Côte d'Ivoire">Côte d'Ivoire</option>
+                        <option value="Guinée Bissau">Guinée Bissau</option>
+                        <option value="Guinée Conakry">Guinée Conakry</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Indicateur</label>
+                    <select id="indicatorSelect">
+                        <option value="all">Tous les indicateurs</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Type de service</label>
+                    <select id="typeSelect">
+                        <option value="all">Tous les types</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Période</label>
+                    <select id="periodSelect">
+                        <option value="weekly">Hebdomadaire</option>
+                        <option value="monthly">Mensuel</option>
+                        <option value="quarterly">Trimestriel</option>
+                        <option value="annual">Annuel</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <button class="btn" onclick="openDataEntryModal()">➕ Saisir données</button>
+                </div>
+                <div class="control-group">
+                    <button class="btn" onclick="exportToExcel()" style="background: linear-gradient(135deg, #00C853, #00D9B8);">📥 Exporter Excel</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-title">
+                    Évolution Mensuelle
+                    <span class="chart-badge">Tendances</span>
+                </div>
+                <canvas id="monthlyChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">
+                    Comparaison par Type
+                    <span class="chart-badge">Performance</span>
+                </div>
+                <canvas id="comparisonChart"></canvas>
+            </div>
+
+            <div class="chart-card full-width">
+                <div class="chart-title">
+                    Vue d'ensemble annuelle
+                    <span class="chart-badge">2025</span>
+                </div>
+                <canvas id="overviewChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">
+                    Distribution des Performances
+                    <span class="chart-badge">Statistiques</span>
+                </div>
+                <canvas id="distributionChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">
+                    Taux d'Atteinte des Objectifs
+                    <span class="chart-badge">Cibles</span>
+                </div>
+                <canvas id="targetChart"></canvas>
+            </div>
+        </div>
+
+        <div class="data-table">
+            <div class="chart-title">Tableau de Données</div>
+            <div class="table-wrapper">
+                <table id="dataTable">
+                    <thead>
+                        <tr id="tableHeader">
+                            <th>FILIALE</th>
+                            <th>PERFORMANCE MOYENNE</th>
+                            <th>OBJECTIFS ATTEINTS</th>
+                            <th>STATUT GLOBAL</th>
+                            <th>ANALYSE</th>
+                            <th>VOLUME MOYEN</th>
+                            <th>OBJECTIFS VOLUME</th>
+                            <th>STATUT VOLUME</th>
+                            <th>ANALYSE VOLUME</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="dataEntryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Saisir les données mensuelles</h2>
+                <button class="modal-close" onclick="closeDataEntryModal()">✕</button>
+            </div>
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label class="control-label">Indicateur</label>
+                    <select id="modalIndicator"></select>
+                </div>
+                <div class="form-group full-width">
+                    <label class="control-label">Type de service</label>
+                    <select id="modalType"></select>
+                </div>
+                <div class="form-group">
+                    <label class="control-label">Mois</label>
+                    <select id="modalMonth">
+                        <option value="january">Janvier</option>
+                        <option value="february">Février</option>
+                        <option value="march">Mars</option>
+                        <option value="april">Avril</option>
+                        <option value="may">Mai</option>
+                        <option value="june">Juin</option>
+                        <option value="july">Juillet</option>
+                        <option value="august">Août</option>
+                        <option value="september">Septembre</option>
+                        <option value="october">Octobre</option>
+                        <option value="november">Novembre</option>
+                        <option value="december">Décembre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="control-label">Valeur</label>
+                    <input type="number" id="modalValue" step="0.01" placeholder="Entrer la valeur">
+                </div>
+                <div class="form-group full-width" id="targetGroup" style="display: none;">
+                    <label class="control-label">Cible (pour Volume Représentatif uniquement)</label>
+                    <input type="number" id="modalTarget" step="1" placeholder="Entrer la cible du volume">
+                </div>
+            </div>
+            <button class="btn" onclick="saveDataEntry()">💾 Enregistrer</button>
+        </div>
+    </div>
+
+    <script>
+const initialData = [
+  {"id": 1, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A E", "filiale": "Congo", "target": "≥95%", "n_minus_1": "-", "january": 0.74, "months": {"january": 0.74, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 2, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A S", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 3, "name": "Exactitude d'Erreur Critique Client", "type": "AS AIRTEL MONEY", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 4, "name": "Exactitude d'Erreur Critique Client", "type": "AS COMBO BUNDLE", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 0.96, "months": {"january": 0.96, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 5, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A E", "filiale": "Congo", "target": "≥90%", "n_minus_1": "-", "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 6, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A S", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 7, "name": "Exactitude d'Erreur Critique Activité", "type": "AS AIRTEL MONEY", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 0.9, "months": {"january": 0.9, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 24, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A E", "filiale": "Bénin", "target": "≥95%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 25, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A E", "filiale": "Bénin", "target": "≥90%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 26, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A E", "filiale": "Cameroun", "target": "≥95%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 27, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A E", "filiale": "Cameroun", "target": "≥90%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 28, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A E", "filiale": "Côte d'Ivoire", "target": "≥95%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 29, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A E", "filiale": "Côte d'Ivoire", "target": "≥90%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 30, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A E", "filiale": "Guinée Bissau", "target": "≥95%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 31, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A E", "filiale": "Guinée Bissau", "target": "≥90%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 32, "name": "Exactitude d'Erreur Critique Client", "type": "BGFI A E", "filiale": "Guinée Conakry", "target": "≥95%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 33, "name": "Exactitude d'Erreur Critique Activité", "type": "BGFI A E", "filiale": "Guinée Conakry", "target": "≥90%", "n_minus_1": 0, "january": 0, "months": {"january": 0, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 8, "name": "Exactitude d'Erreur Critique Activité", "type": "AS COMBO BUNDLE", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 0.87, "months": {"january": 0.87, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 9, "name": "Exactitude d'Erreur Critique Conformité", "type": "BGFI A E", "filiale": "Congo", "target": "≥99,5%", "n_minus_1": "-", "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 10, "name": "Exactitude d'Erreur Critique Conformité", "type": "BGFI A S", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 11, "name": "Exactitude d'Erreur Critique Conformité", "type": "AS AIRTEL MONEY", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 12, "name": "Exactitude d'Erreur Critique Conformité", "type": "AS COMBO BUNDLE", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 13, "name": "Exactitude d'Erreur Non Critique", "type": "BGFI A E", "filiale": "Congo", "target": "≥95%", "n_minus_1": "-", "january": 1, "months": {"january": 1, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 14, "name": "Exactitude d'Erreur Non Critique", "type": "BGFI A S", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 0.82, "months": {"january": 0.82, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 15, "name": "Exactitude d'Erreur Non Critique", "type": "AS AIRTEL MONEY", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 0.79, "months": {"january": 0.79, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 16, "name": "Exactitude d'Erreur Non Critique", "type": "AS COMBO BUNDLE", "filiale": "Congo", "target": "", "n_minus_1": 0, "january": 0.89, "months": {"january": 0.89, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 17, "name": "Taux de défaut", "type": "MTN BO GSM", "filiale": "Congo", "target": "≤2%", "n_minus_1": "  - ", "january": 0.06, "months": {"january": 0.06, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 18, "name": "Taux correct pertinence d'escalade", "type": "MTN BO GSM", "filiale": "Congo", "target": "≥90%", "n_minus_1": "  - ", "january": 0.99, "months": {"january": 0.99, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 19, "name": "Volume Représentatif", "type": "BGFI A E", "filiale": "Congo", "target": "73", "n_minus_1": "-", "january": 19, "months": {"january": 19, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 20, "name": "Volume Représentatif", "type": "BGFI A S", "filiale": "Congo", "target": "331", "n_minus_1": 0, "january": 22, "months": {"january": 22, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 21, "name": "Volume Représentatif", "type": "AS AIRTEL MONEY", "filiale": "Congo", "target": "502", "n_minus_1": 0, "january": 29, "months": {"january": 29, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 22, "name": "Volume Représentatif", "type": "AS COMBO BUNDLE", "filiale": "Congo", "target": "547", "n_minus_1": 0, "january": 46, "months": {"january": 46, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}},
+  {"id": 23, "name": "Volume Représentatif", "type": "MTN BO GSM", "filiale": "Congo", "target": "600", "n_minus_1": 0, "january": 619, "months": {"january": 619, "february": 0, "march": 0, "april": 0, "may": 0, "june": 0, "july": 0, "august": 0, "september": 0, "october": 0, "november": 0, "december": 0}}
+];
+
+let dashboardData = JSON.parse(JSON.stringify(initialData));
+let charts = {};
+let lastUpdateDate = null;
+
+Chart.defaults.color = '#94A3B8';
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+
+function initializeApp() {
+    populateFilters();
+    updateHeader();
+    createStats();
+    createCharts();
+    createTable();
+}
+
+function updateHeader() {
+    const filialeSelect = document.getElementById('filialeSelect');
+    const selectedFiliale = filialeSelect.value;
+    const headerSubtitle = document.getElementById('headerSubtitle');
+    
+    if (selectedFiliale === 'all') {
+        headerSubtitle.textContent = 'EPC - Toutes les Filiales - Pilotage des Indicateurs de Performance';
+    } else {
+        const filialeNames = {
+            'Congo': 'CONGO',
+            'Bénin': 'BÉNIN',
+            'Cameroun': 'CAMEROUN',
+            'Côte d\'Ivoire': 'CÔTE D\'IVOIRE',
+            'Guinée Bissau': 'GUINÉE BISSAU',
+            'Guinée Conakry': 'GUINÉE CONAKRY'
+        };
+        const displayName = filialeNames[selectedFiliale] || selectedFiliale.toUpperCase();
+        headerSubtitle.textContent = `EPC ${displayName} - Pilotage des Indicateurs de Performance`;
+    }
+    
+    const lastUpdateElem = document.getElementById('lastUpdateDate');
+    if (lastUpdateDate) {
+        lastUpdateElem.textContent = lastUpdateDate;
+    } else {
+        lastUpdateElem.textContent = '-';
+    }
+}
+
+function populateFilters() {
+    const indicators = [...new Set(dashboardData.map(d => d.name))];
+    const types = [...new Set(dashboardData.map(d => d.type))];
+    
+    const indicatorSelect = document.getElementById('indicatorSelect');
+    indicators.forEach(ind => {
+        const option = document.createElement('option');
+        option.value = ind;
+        option.textContent = ind;
+        indicatorSelect.appendChild(option);
+    });
+
+    const typeSelect = document.getElementById('typeSelect');
+    types.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type;
+        option.textContent = type;
+        typeSelect.appendChild(option);
+    });
+
+    const modalIndicator = document.getElementById('modalIndicator');
+    indicators.forEach(ind => {
+        const option = document.createElement('option');
+        option.value = ind;
+        option.textContent = ind;
+        modalIndicator.appendChild(option);
+    });
+
+    document.getElementById('indicatorSelect').addEventListener('change', updateDashboard);
+    document.getElementById('filialeSelect').addEventListener('change', updateDashboard);
+    document.getElementById('typeSelect').addEventListener('change', updateDashboard);
+    document.getElementById('periodSelect').addEventListener('change', updateDashboard);
+    
+    document.getElementById('modalIndicator').addEventListener('change', updateModalTypes);
+}
+
+function updateModalTypes() {
+    const selectedIndicator = document.getElementById('modalIndicator').value;
+    const modalType = document.getElementById('modalType');
+    const targetGroup = document.getElementById('targetGroup');
+    
+    modalType.innerHTML = '';
+    
+    const types = dashboardData
+        .filter(d => d.name === selectedIndicator)
+        .map(d => d.type);
+    
+    types.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type;
+        option.textContent = type;
+        modalType.appendChild(option);
+    });
+    
+    if (selectedIndicator === 'Volume Représentatif') {
+        targetGroup.style.display = 'block';
+    } else {
+        targetGroup.style.display = 'none';
+    }
+}
+
+function getFilteredData() {
+    const indicator = document.getElementById('indicatorSelect').value;
+    const filiale = document.getElementById('filialeSelect').value;
+    const type = document.getElementById('typeSelect').value;
+    
+    let filtered = dashboardData;
+    if (indicator !== 'all') {
+        filtered = filtered.filter(d => d.name === indicator);
+    }
+    if (filiale !== 'all') {
+        filtered = filtered.filter(d => d.filiale === filiale);
+    }
+    if (type !== 'all') {
+        filtered = filtered.filter(d => d.type === type);
+    }
+    return filtered;
+}
+
+function createStats() {
+    const statsGrid = document.getElementById('statsGrid');
+    const data = getFilteredData();
+    const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    
+    const totalIndicators = data.length;
+    
+    const indicatorGroups = {};
+    
+    data.forEach(item => {
+        if (!indicatorGroups[item.name]) {
+            indicatorGroups[item.name] = [];
+        }
+        
+        const monthsWithData = months.filter(m => item.months[m] > 0);
+        if (monthsWithData.length > 0) {
+            const annualResult = months.reduce((sum, m) => sum + item.months[m], 0) / monthsWithData.length;
+            indicatorGroups[item.name].push(annualResult);
+        }
+    });
+    
+    const indicatorPerformances = [];
+    Object.keys(indicatorGroups).forEach(indicatorName => {
+        const results = indicatorGroups[indicatorName];
+        const nonVolumeResults = results.filter(r => r <= 10);
+        if (nonVolumeResults.length > 0) {
+            const avgPerformance = nonVolumeResults.reduce((sum, val) => sum + val, 0) / nonVolumeResults.length;
+            indicatorPerformances.push(avgPerformance);
+        }
+    });
+    
+    const avgAnnual = indicatorPerformances.length > 0 
+        ? indicatorPerformances.reduce((sum, val) => sum + val, 0) / indicatorPerformances.length
+        : 0;
+    
+    const targetsMet = data.filter(d => {
+        if (!d.target || d.target === '-') return false;
+        const targetValue = parseFloat(d.target.replace(/[≥≤%]/g, '')) / 100;
+        const monthsWithData = months.filter(m => d.months[m] > 0);
+        const annualResult = monthsWithData.length > 0 
+            ? months.reduce((sum, m) => sum + d.months[m], 0) / monthsWithData.length
+            : 0;
+        return annualResult >= targetValue;
+    }).length;
+    
+    const totalWithTargets = data.filter(d => d.target && d.target !== '-').length;
+    const completionRate = totalWithTargets > 0 ? (targetsMet / totalWithTargets * 100) : 0;
+
+    statsGrid.innerHTML = `
+        <div class="stat-card">
+            <div class="stat-label">Total Indicateurs</div>
+            <div class="stat-value">${totalIndicators}</div>
+            <div class="stat-change neutral">Actifs en surveillance</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Performance Moyenne (Annuelle)</div>
+            <div class="stat-value">${(avgAnnual * 100).toFixed(1)}%</div>
+            <div class="stat-change ${avgAnnual >= 0.9 ? 'positive' : 'warning'}">
+                ${avgAnnual >= 0.9 ? '↑ Au-dessus de 90%' : '↓ En dessous de 90%'}
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Objectifs Atteints</div>
+            <div class="stat-value">${targetsMet}/${totalWithTargets}</div>
+            <div class="stat-change ${completionRate >= 75 ? 'positive' : 'warning'}">
+                ${completionRate.toFixed(0)}% de réussite
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Taux de Complétion</div>
+            <div class="stat-value">${completionRate.toFixed(0)}%</div>
+            <div class="stat-change ${completionRate >= 75 ? 'positive' : completionRate >= 50 ? 'warning' : 'negative'}">
+                ${completionRate >= 75 ? '✓ Excellent' : completionRate >= 50 ? '⚠ Moyen' : '✗ À améliorer'}
+            </div>
+        </div>
+    `;
+}
+
+function createCharts() {
+    createMonthlyChart();
+    createComparisonChart();
+    createOverviewChart();
+    createDistributionChart();
+    createTargetChart();
+}
+
+function createMonthlyChart() {
+    const ctx = document.getElementById('monthlyChart');
+    const data = getFilteredData();
+    const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    const monthLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+    
+    const datasets = data.slice(0, 5).map((item, idx) => {
+        const colors = ['#00D9B8', '#1A73E8', '#FFB020', '#FF4444', '#9333EA'];
+        return {
+            label: `${item.name} - ${item.type}`,
+            data: months.map(m => item.months[m]),
+            borderColor: colors[idx],
+            backgroundColor: colors[idx] + '20',
+            tension: 0.4,
+            fill: true
+        };
+    });
+
+    if (charts.monthly) charts.monthly.destroy();
+    charts.monthly = new Chart(ctx, {
+        type: 'line',
+        data: { labels: monthLabels, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 15, font: { size: 11 } } }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true,
+                    grid: { color: '#334155' },
+                    ticks: { callback: value => (value * 100) + '%' }
+                },
+                x: { grid: { color: '#334155' } }
+            }
+        }
+    });
+}
+
+function createComparisonChart() {
+    const ctx = document.getElementById('comparisonChart');
+    const data = getFilteredData();
+    
+    const typeGroups = {};
+    data.forEach(d => {
+        if (!typeGroups[d.type]) typeGroups[d.type] = [];
+        typeGroups[d.type].push(d.january);
+    });
+    
+    const labels = Object.keys(typeGroups);
+    const values = labels.map(type => {
+        const avg = typeGroups[type].reduce((a, b) => a + b, 0) / typeGroups[type].length;
+        return (avg * 100).toFixed(1);
+    });
+
+    if (charts.comparison) charts.comparison.destroy();
+    charts.comparison = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Performance moyenne (%)',
+                data: values,
+                backgroundColor: ['#00D9B8', '#1A73E8', '#FFB020', '#FF4444', '#9333EA'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true, 
+                    max: 100,
+                    grid: { color: '#334155' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+function createOverviewChart() {
+    const ctx = document.getElementById('overviewChart');
+    const data = getFilteredData();
+    const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    const monthLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+    
+    const avgByMonth = months.map(month => {
+        const values = data.map(d => d.months[month]).filter(v => v > 0);
+        return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+    });
+
+    if (charts.overview) charts.overview.destroy();
+    charts.overview = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: monthLabels,
+            datasets: [{
+                label: 'Performance Moyenne',
+                data: avgByMonth.map(v => (v * 100).toFixed(1)),
+                borderColor: '#00D9B8',
+                backgroundColor: 'rgba(0, 217, 184, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointRadius: 6,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true,
+                    max: 100,
+                    grid: { color: '#334155' }
+                },
+                x: { grid: { color: '#334155' } }
+            }
+        }
+    });
+}
+
+function createDistributionChart() {
+    const ctx = document.getElementById('distributionChart');
+    const data = getFilteredData();
+    
+    const ranges = { 'Excellent (>95%)': 0, 'Bon (90-95%)': 0, 'Moyen (80-90%)': 0, 'Faible (<80%)': 0 };
+    data.forEach(d => {
+        const val = d.january * 100;
+        if (val >= 95) ranges['Excellent (>95%)']++;
+        else if (val >= 90) ranges['Bon (90-95%)']++;
+        else if (val >= 80) ranges['Moyen (80-90%)']++;
+        else ranges['Faible (<80%)']++;
+    });
+
+    if (charts.distribution) charts.distribution.destroy();
+    charts.distribution = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(ranges),
+            datasets: [{
+                data: Object.values(ranges),
+                backgroundColor: ['#00C853', '#1A73E8', '#FFB020', '#FF4444'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 15 } }
+            }
+        }
+    });
+}
+
+function createTargetChart() {
+    const ctx = document.getElementById('targetChart');
+    const data = getFilteredData().filter(d => d.target && d.target !== '-');
+    
+    const achieved = data.filter(d => {
+        const targetValue = parseFloat(d.target.replace(/[≥≤%]/g, '')) / 100;
+        return d.january >= targetValue;
+    }).length;
+    
+    const notAchieved = data.length - achieved;
+
+    if (charts.target) charts.target.destroy();
+    charts.target = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: ['Objectifs Atteints', 'Objectifs Non Atteints'],
+            datasets: [{
+                data: [achieved, notAchieved],
+                backgroundColor: ['#00C853', '#FF4444'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 15 } }
+            }
+        }
+    });
+}
+
+function createTable() {
+    const data = getFilteredData();
+    const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    const filialeSelect = document.getElementById('filialeSelect');
+    const selectedFiliale = filialeSelect.value;
+    
+    if (selectedFiliale === 'all') {
+        createSummaryTable(data, months);
+    } else {
+        createDetailedTable(data, months);
+    }
+}
+
+function createSummaryTable(data, months) {
+    const tbody = document.getElementById('tableBody');
+    const tableHeader = document.getElementById('tableHeader');
+    
+    tableHeader.innerHTML = `
+        <th>FILIALE</th>
+        <th>PERFORMANCE MOYENNE</th>
+        <th>OBJECTIFS ATTEINTS</th>
+        <th>STATUT GLOBAL</th>
+        <th>ANALYSE</th>
+        <th>VOLUME MOYEN</th>
+        <th>OBJECTIFS VOLUME</th>
+        <th>STATUT VOLUME</th>
+        <th>ANALYSE VOLUME</th>
+    `;
+    
+    const filiales = ['Congo', 'Bénin', 'Cameroun', 'Côte d\'Ivoire', 'Guinée Bissau', 'Guinée Conakry'];
+    
+    tbody.innerHTML = filiales.map(filiale => {
+        const filialeData = data.filter(d => d.filiale === filiale);
+        
+        if (filialeData.length === 0) {
+            return `
+                <tr>
+                    <td><strong>${filiale}</strong></td>
+                    <td>-</td>
+                    <td>0/0</td>
+                    <td><span class="status-badge neutral">Aucune donnée</span></td>
+                    <td>Aucune donnée saisie</td>
+                    <td>-</td>
+                    <td>0/0</td>
+                    <td><span class="status-badge neutral">Aucune donnée</span></td>
+                    <td>Aucune donnée volume</td>
+                </tr>
+            `;
+        }
+        
+        const perfData = filialeData.filter(d => d.name !== 'Volume Représentatif');
+        let totalPerf = 0;
+        let countPerf = 0;
+        
+        perfData.forEach(item => {
+            const monthsWithData = months.filter(m => item.months[m] > 0);
+            if (monthsWithData.length > 0) {
+                const annualResult = months.reduce((sum, m) => sum + item.months[m], 0) / monthsWithData.length;
+                if (annualResult <= 10) {
+                    totalPerf += annualResult;
+                    countPerf++;
+                }
+            }
+        });
+        
+        const avgPerf = countPerf > 0 ? (totalPerf / countPerf * 100).toFixed(1) + '%' : '-';
+        
+        const withTargets = perfData.filter(d => d.target && d.target !== '-');
+        const targetsMet = withTargets.filter(d => {
+            const targetValue = parseFloat(d.target.replace(/[≥≤%]/g, '')) / 100;
+            const monthsWithData = months.filter(m => d.months[m] > 0);
+            const annualResult = monthsWithData.length > 0 
+                ? months.reduce((sum, m) => sum + d.months[m], 0) / monthsWithData.length
+                : 0;
+            return annualResult >= targetValue;
+        }).length;
+        
+        const perfTargetsText = `${targetsMet}/${withTargets.length}`;
+        
+        const perfValue = countPerf > 0 ? totalPerf / countPerf : 0;
+        let perfStatusClass = 'warning';
+        let perfStatusText = 'En cours';
+        let perfAnalysis = '';
+        
+        if (countPerf === 0) {
+            perfStatusClass = 'neutral';
+            perfStatusText = 'Données manquantes';
+            perfAnalysis = 'Aucune donnée de performance saisie';
+        } else if (perfValue >= 0.95) {
+            perfStatusClass = 'success';
+            perfStatusText = 'Excellent';
+            perfAnalysis = `Performance excellente à ${avgPerf}`;
+        } else if (perfValue >= 0.90) {
+            perfStatusClass = 'success';
+            perfStatusText = 'Bon';
+            perfAnalysis = `Bonne performance à ${avgPerf}`;
+        } else if (perfValue >= 0.80) {
+            perfStatusClass = 'warning';
+            perfStatusText = 'Moyen';
+            perfAnalysis = `Performance moyenne (${avgPerf}), améliorations nécessaires`;
+        } else {
+            perfStatusClass = 'danger';
+            perfStatusText = 'Faible';
+            perfAnalysis = `Performance faible (${avgPerf}), actions correctives requises`;
+        }
+        
+        const volumes = filialeData.filter(d => d.name === 'Volume Représentatif');
+        let totalVol = 0;
+        let countVol = 0;
+        let volTargetsMet = 0;
+        let volTargetsTotal = 0;
+        
+        volumes.forEach(v => {
+            const monthsWithData = months.filter(m => v.months[m] > 0);
+            if (monthsWithData.length > 0) {
+                const volValue = months.reduce((sum, m) => sum + v.months[m], 0) / monthsWithData.length;
+                totalVol += volValue;
+                countVol++;
+                
+                if (v.target && v.target !== '-') {
+                    volTargetsTotal++;
+                    const targetVal = parseFloat(v.target);
+                    if (volValue >= targetVal) {
+                        volTargetsMet++;
+                    }
+                }
+            }
+        });
+        
+        const avgVol = countVol > 0 ? Math.round(totalVol / countVol) : '-';
+        const volTargetsText = `${volTargetsMet}/${volTargetsTotal}`;
+        
+        let volStatusClass = 'neutral';
+        let volStatusText = 'N/A';
+        let volAnalysis = '';
+        
+        if (countVol === 0) {
+            volStatusClass = 'neutral';
+            volStatusText = 'Aucune donnée';
+            volAnalysis = 'Aucun volume représentatif saisi';
+        } else if (volTargetsTotal === 0) {
+            volStatusClass = 'warning';
+            volStatusText = 'Cibles manquantes';
+            volAnalysis = `Volume moyen: ${avgVol}, mais cibles non définies`;
+        } else {
+            const volRate = volTargetsMet / volTargetsTotal;
+            if (volRate >= 0.9) {
+                volStatusClass = 'success';
+                volStatusText = 'Excellent';
+                volAnalysis = `${volTargetsMet}/${volTargetsTotal} objectifs atteints, volume moyen: ${avgVol}`;
+            } else if (volRate >= 0.7) {
+                volStatusClass = 'warning';
+                volStatusText = 'Moyen';
+                volAnalysis = `${volTargetsMet}/${volTargetsTotal} objectifs atteints, volume moyen: ${avgVol}`;
+            } else {
+                volStatusClass = 'danger';
+                volStatusText = 'Faible';
+                volAnalysis = `Seulement ${volTargetsMet}/${volTargetsTotal} objectifs atteints, volume moyen: ${avgVol}`;
+            }
+        }
+        
+        return `
+            <tr>
+                <td><strong>${filiale}</strong></td>
+                <td><strong>${avgPerf}</strong></td>
+                <td>${perfTargetsText}</td>
+                <td><span class="status-badge ${perfStatusClass}">${perfStatusText}</span></td>
+                <td>${perfAnalysis}</td>
+                <td><strong>${avgVol}</strong></td>
+                <td>${volTargetsText}</td>
+                <td><span class="status-badge ${volStatusClass}">${volStatusText}</span></td>
+                <td>${volAnalysis}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function createDetailedTable(data, months) {
+    const tbody = document.getElementById('tableBody');
+    const tableHeader = document.getElementById('tableHeader');
+    
+    tableHeader.innerHTML = `
+        <th>Indicateur</th>
+        <th>Filiale</th>
+        <th>Type</th>
+        <th>Cible</th>
+        <th>Jan</th>
+        <th>Fév</th>
+        <th>Mar</th>
+        <th>Avr</th>
+        <th>Mai</th>
+        <th>Jun</th>
+        <th>Jul</th>
+        <th>Aoû</th>
+        <th>Sep</th>
+        <th>Oct</th>
+        <th>Nov</th>
+        <th>Déc</th>
+        <th>Résultat Annuel</th>
+        <th>Statut</th>
+    `;
+    
+    tbody.innerHTML = data.map(item => {
+        const monthsWithData = months.filter(m => item.months[m] > 0);
+        const avg = monthsWithData.length > 0 
+            ? months.reduce((sum, m) => sum + item.months[m], 0) / monthsWithData.length
+            : 0;
+        
+        const status = getStatus(item);
+        
+        return `
+            <tr>
+                <td><strong>${item.name}</strong></td>
+                <td>${item.filiale}</td>
+                <td>${item.type}</td>
+                <td>${item.target || '-'}</td>
+                ${months.map(m => `<td>${formatValue(item.months[m])}</td>`).join('')}
+                <td><strong>${formatValue(avg)}</strong></td>
+                <td><span class="status-badge ${status.class}">${status.text}</span></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function formatValue(val) {
+    if (val === 0) return '-';
+    if (val > 10) return val;
+    return (val * 100).toFixed(1) + '%';
+}
+
+function getStatus(item) {
+    if (!item.target || item.target === '-') {
+        return { text: 'N/A', class: 'neutral' };
+    }
+    
+    const targetValue = parseFloat(item.target.replace(/[≥≤%]/g, '')) / 100;
+    const actual = item.january;
+    
+    if (item.target.includes('≥')) {
+        if (actual >= targetValue) return { text: 'Atteint', class: 'success' };
+        if (actual >= targetValue * 0.9) return { text: 'Proche', class: 'warning' };
+        return { text: 'Non atteint', class: 'danger' };
+    } else {
+        if (actual <= targetValue) return { text: 'Atteint', class: 'success' };
+        if (actual <= targetValue * 1.1) return { text: 'Proche', class: 'warning' };
+        return { text: 'Non atteint', class: 'danger' };
+    }
+}
+
+function updateDashboard() {
+    updateHeader();
+    createStats();
+    createCharts();
+    createTable();
+}
+
+function openDataEntryModal() {
+    document.getElementById('dataEntryModal').classList.add('active');
+    updateModalTypes();
+}
+
+function closeDataEntryModal() {
+    document.getElementById('dataEntryModal').classList.remove('active');
+}
+
+function saveDataEntry() {
+    const indicator = document.getElementById('modalIndicator').value;
+    const type = document.getElementById('modalType').value;
+    const month = document.getElementById('modalMonth').value;
+    const value = parseFloat(document.getElementById('modalValue').value);
+    const targetValue = document.getElementById('modalTarget').value;
+    
+    if (isNaN(value)) {
+        alert('Veuillez entrer une valeur valide');
+        return;
+    }
+    
+    const item = dashboardData.find(d => d.name === indicator && d.type === type);
+    if (item) {
+        item.months[month] = value;
+        
+        if (indicator === 'Volume Représentatif' && targetValue) {
+            item.target = targetValue;
+        }
+        
+        const today = new Date();
+        const day = String(today.getDate()).padStart(2, '0');
+        const monthNum = String(today.getMonth() + 1).padStart(2, '0');
+        const year = today.getFullYear();
+        lastUpdateDate = `${day}/${monthNum}/${year}`;
+        
+        updateDashboard();
+        closeDataEntryModal();
+        document.getElementById('modalValue').value = '';
+        document.getElementById('modalTarget').value = '';
+        alert('✓ Données enregistrées avec succès!');
+    }
+}
+
+function exportToExcel() {
+    const data = getFilteredData();
+    const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+    
+    let csv = 'Indicateur,Filiale,Type,Cible,' + monthNames.join(',') + ',Résultat Annuel,Statut\n';
+    
+    data.forEach(item => {
+        const monthsWithData = months.filter(m => item.months[m] > 0);
+        const avg = monthsWithData.length > 0 
+            ? months.reduce((sum, m) => sum + item.months[m], 0) / monthsWithData.length
+            : 0;
+        
+        const status = getStatus(item);
+        
+        const row = [
+            `"${item.name}"`,
+            `"${item.filiale}"`,
+            `"${item.type}"`,
+            `"${item.target || '-'}"`,
+            ...months.map(m => item.months[m] || 0),
+            avg.toFixed(4),
+            `"${status.text}"`
+        ];
+        
+        csv += row.join(',') + '\n';
+    });
+    
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    const date = new Date().toISOString().split('T')[0];
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Dashboard_Experience_Client_${date}.csv`);
+    link.style.visibility = 'hidden';
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    alert('✓ Fichier exporté avec succès!');
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('dataEntryModal');
+    if (event.target === modal) {
+        closeDataEntryModal();
+    }
+};
+
+initializeApp();
+    </script>
+</body>
+</html>
